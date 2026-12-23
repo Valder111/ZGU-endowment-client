@@ -5,7 +5,6 @@ import { Community } from '@/components/elements/community';
 import { CallToAction } from '@/components/elements/call-to-action';
 import { ProjectGrid } from '@/components/elements/project-grid';
 import { NewsGrid } from '@/components/elements/news-grid';
-import { PublishedContent } from '@/components/elements/published-content';
 import { SiteLink } from '@/components/elements/site-link';
 import {
   UniversityLife,
@@ -116,14 +115,13 @@ export function HomeContent() {
               <span className="eyebrow">
                 <span className="section-number">05 /</span> ЖИЗНЬ УНИВЕРСИТЕТА
               </span>
-              <h2>Новости ЗГУ</h2>
+              <h2>Новости</h2>
             </div>
             <SiteLink className="text-link" href="/news/">
               Все новости ↗
             </SiteLink>
           </div>
-          <NewsGrid />
-          <PublishedContent collection="news" limit={3} />
+          <NewsGrid limit={3} />
         </div>
       </section>
       <CallToAction />

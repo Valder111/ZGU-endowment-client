@@ -11,6 +11,7 @@ export interface Project {
   symbol: string;
 }
 export interface NewsItem {
+  category: string;
   title: string;
   description: string;
   href: string;

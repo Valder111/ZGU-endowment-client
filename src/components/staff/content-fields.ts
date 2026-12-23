@@ -124,7 +124,7 @@ export const collections: Record<
     statusKey: 'status',
     fields: [
       { key: 'title', label: 'Заголовок', required: true, maxLength: 255 },
-      requiredCategory,
+      { ...requiredCategory, label: 'Рубрика' },
       {
         key: 'summary',
         label: 'Краткое описание',

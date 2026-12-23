@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useEffectEvent,
   useId,
@@ -35,6 +37,9 @@ import { StaffConfirm } from './staff-confirm';
 import { StaffFeedback } from './staff-controls';
 import { StaffFilePicker } from './staff-file-picker';
 import { CategoryField } from './category-field';
+import { NewsCategoryField } from './news-category-field';
+
+const NewsBodyEditor = lazy(() => import('./news-body-editor'));
 
 const autosaveDelay = 7_000;
 const reportYears = Array.from({ length: 201 }, (_, index) => 2100 - index);
@@ -219,7 +224,8 @@ function EditorForm({
       field instanceof HTMLTextAreaElement
     ))
       return;
-    if (field.name === 'file' || field.name === 'category') return;
+    if (!field.name || field.name === 'file' || field.name === 'category')
+      return;
     changeValue(field.name, field.value);
   }
 
@@ -410,6 +416,31 @@ function EditorForm({
         {fields.map((field) => {
           const value = recovered.values[field.key] ?? fieldValue(field, item);
           const required = fieldRequired(field, item);
+          if (collection === 'news' && field.key === 'body') {
+            return (
+              <Suspense
+                key={field.key}
+                fallback={<p role="status">Загрузка редактора…</p>}
+              >
+                <NewsBodyEditor
+                  value={value}
+                  disabled={busy}
+                  onChange={(next) => changeValue('body', next)}
+                />
+              </Suspense>
+            );
+          }
+          if (collection === 'news' && field.kind === 'category') {
+            return (
+              <NewsCategoryField
+                key={field.key}
+                value={value}
+                categories={categories}
+                onChange={(next) => changeValue('category', next)}
+                onAdd={onRememberCategory}
+              />
+            );
+          }
           return field.kind === 'category' ? (
             <CategoryField
               key={field.key}
