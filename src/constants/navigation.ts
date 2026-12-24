@@ -12,7 +12,7 @@ export const navigation = [
     label: 'Проекты и результаты',
     group: 'results',
   },
-  { href: '/news/', label: 'Новости и истории', group: 'news' },
+  { href: '/news/', label: 'Новости', group: 'news' },
   { href: '/events/', label: 'События', group: 'events' },
   {
     href: '/about/constituent-the-documents/',

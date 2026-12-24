@@ -124,7 +124,7 @@ const pageGroups = [
       '/new/zamestitel-predsedatelya-pravitelstva-dmitriy-chernyshenko-utverdil-plan-meropriyatiy-po-razvitiyu-f/',
     ],
     kind: 'news',
-    title: 'Новости и истории',
+    title: 'Новости',
     eyebrow: 'УНИВЕРСИТЕТ И СООБЩЕСТВО',
   },
   {

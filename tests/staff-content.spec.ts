@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 type Collection = 'news' | 'events' | 'projects' | 'documents';
 type RecordData = Record<string, string | number>;
 
-async function mockApi(page: Page) {
+async function mockApi(page: Page, role: 'admin' | 'moderator' = 'moderator') {
   const records: Record<Collection, RecordData[]> = {
     news: [
       {
@@ -60,17 +60,17 @@ async function mockApi(page: Page) {
     ).pathname
       .replace(/^\/api\/v1\//, '')
       .split('/');
-    if (endpoint === 'login')
-      return route.fulfill({ json: { role: 'moderator' } });
+    if (endpoint === 'login') return route.fulfill({ json: { role } });
     if (endpoint === 'me')
       return route.fulfill({
         json: {
           id: 'staff-1',
-          role: 'moderator',
+          role,
           is_active: true,
           email: 'editor@example.test',
         },
       });
+    if (endpoint === 'users') return route.fulfill({ json: [] });
     const collection = endpoint as Collection;
     if (!Object.hasOwn(records, collection))
       return route.fulfill({ status: 404 });
@@ -160,8 +160,11 @@ async function mockApi(page: Page) {
   return writes;
 }
 
-async function openEditor(page: Page) {
-  await page.goto('/moderator/');
+async function openEditor(
+  page: Page,
+  role: 'admin' | 'moderator' = 'moderator',
+) {
+  await page.goto(`/${role}/`);
   test.skip(
     !(await page.getByLabel('Рабочая почта').count()),
     'Build with VITE_API_BASE_URL=/api/v1 to test the API-enabled editor.',
@@ -169,9 +172,87 @@ async function openEditor(page: Page) {
   await page.getByLabel('Рабочая почта').fill('editor@example.test');
   await page.getByLabel('Пароль').fill('test-password');
   await page.getByRole('button', { name: 'Войти' }).click();
+  if (role === 'admin')
+    await page.getByRole('button', { name: 'Новости', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Новая новость' }),
   ).toBeVisible();
+}
+
+for (const role of ['admin', 'moderator'] as const) {
+  test(`${role} publishes formatted news with a new rubric into the shared feed`, async ({
+    page,
+  }) => {
+    await mockApi(page, role);
+    if (role === 'moderator')
+      await page.setViewportSize({ width: 390, height: 844 });
+    await openEditor(page, role);
+    await expect(page).toHaveURL(new RegExp('/' + role + '/$'));
+    await page.getByRole('button', { name: 'Новая новость' }).click();
+    await page
+      .getByLabel('Заголовок', { exact: true })
+      .fill('Новая лаборатория');
+    await page
+      .getByLabel('Краткое описание')
+      .fill('Студенты открыли лабораторию.');
+    await expect(
+      page.getByLabel('Рубрика', { exact: true }).locator('option'),
+    ).toContainText(['Жизнь университета']);
+    await page.getByRole('button', { name: 'Новая рубрика' }).click();
+    await page.getByLabel('Название новой рубрики').fill('Лаборатории Севера');
+    await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+    const body = page.getByRole('textbox', { name: 'Текст новости' });
+    await expect(body).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await body.fill('Арктическая практика');
+    await body.press('ControlOrMeta+a');
+    await page.getByRole('button', { name: 'Полужирный', exact: true }).click();
+    await page.getByRole('button', { name: 'Курсив', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Подзаголовок', exact: true })
+      .click();
+    await page.getByLabel('Шрифт', { exact: true }).selectOption('serif');
+    await page
+      .getByLabel('Размер текста', { exact: true })
+      .selectOption('large');
+    await page.getByRole('button', { name: 'Предпросмотр' }).click();
+    const preview = page.getByRole('region', { name: 'Предпросмотр текста' });
+    await expect(preview.locator('h2 strong em')).toHaveText(
+      'Арктическая практика',
+    );
+    await expect(preview.locator('[data-news-font="serif"]')).toBeVisible();
+    await expect(preview.locator('[data-news-size="large"]')).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Опубликовать', exact: true })
+      .click();
+    await expect(page.getByText('Запись опубликована.')).toBeVisible();
+    await expect(
+      page.getByRole('textbox', { name: 'Текст новости' }).locator('h2 strong'),
+    ).toHaveText('Арктическая практика');
+    await page.goto('/news/');
+    await page
+      .getByRole('button', { name: 'Лаборатории Севера', exact: true })
+      .click();
+    await expect(page.locator('.published-grid article')).toHaveCount(1);
+    await page
+      .getByRole('link', { name: 'Новая лаборатория', exact: true })
+      .click();
+    await page.reload();
+    await expect(page.locator('.publication-body h2 strong em')).toHaveText(
+      'Арктическая практика',
+    );
+    await expect(
+      page.locator('.publication-body [data-news-size="large"]'),
+    ).toBeVisible();
+    await page.goto('/');
+    await expect(
+      page.getByRole('link', { name: 'Новая лаборатория', exact: true }),
+    ).toHaveCount(1);
+  });
 }
 
 test('autosaves new and published records on idle and on leaving the editor', async ({
@@ -185,19 +266,13 @@ test('autosaves new and published records on idle and on leaving the editor', as
   await expect(preview).toHaveCSS('object-position', '50% 50%');
   await expect(preview).toHaveCSS('object-fit', 'contain');
   await page.getByRole('button', { name: 'Новая новость' }).click();
-  await page.getByLabel('Заголовок').fill('Новая запись');
+  await page.getByLabel('Заголовок', { exact: true }).fill('Новая запись');
   await page.getByLabel('Текст новости').fill('Текст новой записи');
   await expect(page.getByText('Черновик', { exact: true })).toHaveCount(0);
   await page.clock.runFor(7_000);
-  await expect(page.getByRole('alert')).toHaveText(
-    'Заполните поле «Категория».',
-  );
+  await expect(page.getByRole('alert')).toHaveText('Заполните поле «Рубрика».');
   expect(writes).toHaveLength(0);
-  await page.getByRole('button', { name: 'Показать категории' }).click();
-  await expect(
-    page.getByRole('option', { name: 'Жизнь фонда', exact: true }),
-  ).toBeVisible();
-  await page.getByLabel('Категория', { exact: true }).fill('жизнь фонда');
+  await page.getByLabel('Рубрика', { exact: true }).selectOption('Жизнь фонда');
   await page.clock.runFor(7_000);
   await expect(page.getByRole('alert')).toHaveText(
     'Заполните поле «Краткое описание».',
@@ -224,13 +299,18 @@ test('autosaves new and published records on idle and on leaving the editor', as
   ]);
   await page.getByRole('button', { name: 'Опубликовать' }).click();
   await expect(page.getByText('Запись опубликована.')).toBeVisible();
-  await page.getByLabel('Текст новости').fill('Правка опубликованной новости');
+  const publishedBody = page.getByRole('textbox', { name: 'Текст новости' });
+  await expect(publishedBody).toHaveText('Текст новой записи');
+  await publishedBody.press('ControlOrMeta+a');
+  await page.keyboard.insertText('Правка опубликованной новости');
   await page.clock.runFor(7_000);
   await expect(page.getByText('Изменения сохранены.')).toBeVisible();
   expect(writes.at(-1)?.body).toEqual({
     body: 'Правка опубликованной новости',
   });
-  await page.getByLabel('Заголовок').fill('Обновлённый заголовок');
+  await page
+    .getByLabel('Заголовок', { exact: true })
+    .fill('Обновлённый заголовок');
   await page.getByRole('button', { name: 'Проекты', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Новый проект' }),
@@ -361,7 +441,7 @@ test('recovers an unfinished document with its file and suggests newly saved cat
   ).toBeVisible();
   await page.getByLabel('Категория', { exact: true }).press('Escape');
   await expect(page.getByText('decision.pdf', { exact: true })).toBeVisible();
-  await page.getByLabel('Заголовок').fill('Решение №1');
+  await page.getByLabel('Заголовок', { exact: true }).fill('Решение №1');
   await page.getByRole('button', { name: 'Опубликовать' }).click();
   await expect(page.getByText('Запись опубликована.')).toBeVisible();
   expect(writes.at(-1)).toMatchObject({

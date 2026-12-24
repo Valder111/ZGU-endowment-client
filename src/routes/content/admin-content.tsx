@@ -162,9 +162,9 @@ function StaffProfileForm({
 export function AdminContent({ initialPanel }: { initialPanel: Panel }) {
   const [panel, setPanel] = useState(initialPanel);
   const [collection, setCollection] = useState<Collection>('news');
-  const [view, setView] = useState<'workspace' | 'profile' | 'payments'>(
-    'workspace',
-  );
+  const [view, setView] = useState<
+    'workspace' | 'editorial' | 'profile' | 'payments'
+  >('workspace');
   const [{ profile, status }, setAuth] = useState<{
     profile: StaffProfile | null;
     status: string;
@@ -212,6 +212,9 @@ export function AdminContent({ initialPanel }: { initialPanel: Panel }) {
 
   const current = profile;
   const effectivePanel = current?.role === 'moderator' ? 'moderator' : panel;
+  const editingContent =
+    view === 'editorial' ||
+    (effectivePanel === 'moderator' && view === 'workspace');
 
   useEffect(() => {
     if (!staffBase) return;
@@ -428,7 +431,7 @@ export function AdminContent({ initialPanel }: { initialPanel: Panel }) {
             >
               <FileText /> Редакция
             </a>
-            {effectivePanel === 'moderator' && view === 'workspace' && (
+            {(effectivePanel === 'admin' || editingContent) && (
               <div className="staff-nav-sections">
                 {sections.map((item) => {
                   const Icon = sectionIcons[item];
@@ -436,10 +439,17 @@ export function AdminContent({ initialPanel }: { initialPanel: Panel }) {
                     <button
                       key={item}
                       type="button"
-                      aria-pressed={collection === item}
+                      aria-pressed={editingContent && collection === item}
                       onClick={() => {
-                        if (item !== collection)
-                          void afterSave(() => setCollection(item));
+                        if (!editingContent || item !== collection)
+                          void afterSave(() => {
+                            setCollection(item);
+                            setView(
+                              effectivePanel === 'admin'
+                                ? 'editorial'
+                                : 'workspace',
+                            );
+                          });
                       }}
                     >
                       <Icon /> {collections[item].label}
@@ -489,7 +499,7 @@ export function AdminContent({ initialPanel }: { initialPanel: Panel }) {
               />
             ) : view === 'payments' && current.role === 'admin' ? (
               <PaymentsWorkspace request={request} />
-            ) : effectivePanel === 'admin' ? (
+            ) : effectivePanel === 'admin' && !editingContent ? (
               <UsersWorkspace
                 request={request}
                 profile={current}
