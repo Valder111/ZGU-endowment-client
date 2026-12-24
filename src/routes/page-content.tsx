@@ -24,7 +24,6 @@ import {
   ReportingContent,
 } from '@/routes/content/transparency-content';
 import { ResultsContent } from '@/routes/content/results-content';
-import { UniversityStories } from '@/components/elements/university-stories';
 import { AnniversaryContent } from '@/routes/content/anniversary-content';
 import { NewsArticleContent } from '@/routes/content/news-article-content';
 import { TeapotContent } from '@/routes/content/teapot-content';
@@ -114,15 +113,15 @@ function InteriorContent({ page }: { page: PageDefinition }) {
     case 'news':
       return (
         <div className="wrap article-content">
-          <PublishedContent collection="news" />
           <NewsGrid />
-          <UniversityStories />
-          <SiteLink className="text-link" href="/events/">
-            События сообщества ↗
-          </SiteLink>
-          <p className="note">
-            Материалы открываются на официальном сайте ЗГУ.
-          </p>
+          <div className="appeal-actions">
+            <SiteLink className="text-link" href="/results/">
+              Истории университета ↗
+            </SiteLink>
+            <SiteLink className="text-link" href="/events/">
+              События сообщества ↗
+            </SiteLink>
+          </div>
         </div>
       );
     case 'admin':

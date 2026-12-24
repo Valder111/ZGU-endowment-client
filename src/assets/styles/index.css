@@ -19,6 +19,7 @@
 @import './checkout.css' layer(components);
 /* Staff payment dashboard overrides follow the shared payment controls. */
 @import './payments-admin.css' layer(components);
+@import './news.css' layer(components);
 
 @custom-variant dark (&:is(.dark *));
 

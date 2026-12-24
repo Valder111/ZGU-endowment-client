@@ -38,6 +38,8 @@ import { useStaffResource } from '@/hooks/requests/queries/use-staff-resource';
 import { useStaffAction } from '@/hooks/requests/mutations/use-staff-action';
 import { downloadBlob } from '@/utils/download-blob';
 import { PageTitle } from './page-title';
+import { NewsBody } from './news-body';
+import { newsExcerpt } from '@/utils/news-body';
 import { SiteLink } from './site-link';
 import {
   donationHref,
@@ -52,7 +54,7 @@ import { useDonationProgress } from '@/hooks/requests/queries/use-donation-progr
 const publicationKinds = {
   news: {
     label: 'Новость',
-    heading: 'Новости фонда',
+    heading: 'Новости',
     href: '/news/',
     icon: Newspaper,
     scene: 'news',
@@ -260,23 +262,25 @@ function PublicationFacts({ facts }: { facts: Fact[] }) {
   );
 }
 
-function PublicationCard({
+export function PublicationCard({
   collection,
   id,
   title,
   item,
   funding,
+  archive,
 }: {
   collection: Exclude<Collection, 'documents'>;
   id: string;
   title: string;
   item: ContentRecord;
   funding?: ProgressTotal;
+  archive?: { href: string; image: string };
 }) {
   const card = useRef<HTMLAnchorElement>(null);
   const titleId = useId();
   const [near, setNear] = useState(false);
-  const api = collectionApi[collection].photos;
+  const api = archive ? undefined : collectionApi[collection].photos;
   useEffect(() => {
     if (!card.current || !api) return;
     const observer = new IntersectionObserver(
@@ -294,7 +298,10 @@ function PublicationCard({
   const [cover] = usePublicationPhotos(api, encodeURIComponent(id), near);
   const { icon: Icon, label } = publicationKinds[collection];
   const preview =
-    item.summary || item.short_description || item.description || item.body;
+    item.summary ||
+    item.short_description ||
+    item.description ||
+    (item.body && newsExcerpt(item.body));
   const query = new URLSearchParams({ type: collection, id });
   const status = publicationStatus(collection, item);
 
@@ -304,13 +311,22 @@ function PublicationCard({
       data-kind={collection}
     >
       <SiteLink
-        href={`/publications/?${query}`}
+        href={archive?.href ?? `/publications/?${query}`}
         className="published-card-link"
         ref={card}
         aria-labelledby={titleId}
       >
         <div className="published-cover">
-          <Icon className="published-cover-mark" aria-hidden="true" />
+          {archive ? (
+            <img
+              className="news-archive-cover"
+              src={archive.image}
+              alt=""
+              loading="lazy"
+            />
+          ) : (
+            <Icon className="published-cover-mark" aria-hidden="true" />
+          )}
           {api && cover && (
             <PublishedPhoto
               api={api}
@@ -319,10 +335,16 @@ function PublicationCard({
               variant="cover"
             />
           )}
-          <span className="published-chip">{label}</span>
+          {collection === 'news' ? (
+            item.category && (
+              <span className="published-chip">{item.category}</span>
+            )
+          ) : (
+            <span className="published-chip">{label}</span>
+          )}
         </div>
         <div className="published-card-body">
-          {(item.category || status) && (
+          {collection !== 'news' && (item.category || status) && (
             <div className="publication-tags">
               {item.category && <span>{item.category}</span>}
               {status && <span data-state={item.event_status}>{status}</span>}
@@ -440,11 +462,9 @@ export function PublishedDocument({
 
 export function PublishedContent({
   collection,
-  limit,
   funding,
 }: {
-  collection: Exclude<Collection, 'documents'>;
-  limit?: number;
+  collection: 'projects' | 'events';
   funding?: DonationProgress['targets'];
 }) {
   const titleId = useId();
@@ -454,14 +474,12 @@ export function PublishedContent({
     [collection],
   );
   const { data } = useStaffResource(staffResult, load, Boolean(staffBase));
-  const records = (Array.isArray(data) ? data : [])
-    .flatMap((item) => {
-      const title = item.title || item.name;
-      return item.id && title && isPublished(collection, item)
-        ? [{ id: item.id, title, item }]
-        : [];
-    })
-    .slice(0, limit);
+  const records = (Array.isArray(data) ? data : []).flatMap((item) => {
+    const title = item.title || item.name;
+    return item.id && title && isPublished(collection, item)
+      ? [{ id: item.id, title, item }]
+      : [];
+  });
   if (!records.length) return null;
 
   return (
@@ -611,7 +629,12 @@ export function PublicationPage() {
                     {summary && summary !== body && (
                       <p className="publication-lead">{summary}</p>
                     )}
-                    {body && <p className="publication-text">{body}</p>}
+                    {body &&
+                      (collection === 'news' ? (
+                        <NewsBody body={body} />
+                      ) : (
+                        <p className="publication-text">{body}</p>
+                      ))}
                   </article>
                 )}
                 {facts.length > 0 && (

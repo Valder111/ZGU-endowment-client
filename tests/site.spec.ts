@@ -119,13 +119,11 @@ test('mobile menu supports keyboard and navigation', async ({ page }) => {
   await expect(toggle).toBeFocused();
   await expect(navigation).toBeHidden();
   await toggle.click();
-  await navigation
-    .getByRole('link', { name: 'Новости и истории', exact: true })
-    .click();
-  await expect(page.locator('h1')).toHaveText('Новости и истории');
+  await navigation.getByRole('link', { name: 'Новости', exact: true }).click();
+  await expect(page.locator('h1')).toHaveText('Новости');
   await toggle.click();
   await expect(
-    navigation.getByRole('link', { name: 'Новости и истории', exact: true }),
+    navigation.getByRole('link', { name: 'Новости', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
 });
 test('FAQ opens by keyboard and accessibility preference survives navigation', async ({
@@ -324,9 +322,9 @@ test('mobile navigation stays available without JavaScript', async ({
   ).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Основная навигация' })
-    .getByRole('link', { name: 'Новости и истории', exact: true })
+    .getByRole('link', { name: 'Новости', exact: true })
     .click();
-  await expect(page.locator('h1')).toHaveText('Новости и истории');
+  await expect(page.locator('h1')).toHaveText('Новости');
   await context.close();
 });
 

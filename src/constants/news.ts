@@ -3,17 +3,26 @@ import { assets } from '@/constants/assets';
 import { editorialNews } from '@/constants/editorial-news';
 import councilPhoto from '@/assets/images/editorial/fund-first-council.webp';
 import governmentPhoto from '@/assets/images/editorial/government-plan-university.webp';
+export const newsCategories = [
+  'Жизнь университета',
+  'Жизнь фонда',
+  'Наша гордость',
+  'Таланты',
+  'Наши звёзды',
+] as const;
 export const news: readonly NewsItem[] = [
   {
     title: editorialNews.council.title,
     description: editorialNews.council.subtitle,
     href: '/news/first-council/',
+    category: 'Жизнь фонда',
     image: councilPhoto,
   },
   {
     title: editorialNews.horizon.title,
     description: editorialNews.horizon.subtitle,
     href: '/news/endowment-horizon/',
+    category: 'Жизнь фонда',
     image: governmentPhoto,
   },
   {
@@ -21,6 +30,7 @@ export const news: readonly NewsItem[] = [
     description:
       'Студент направления «Информационные системы и технологии» отмечен за достижения в учёбе и исследованиях.',
     href: '/news/presidential-scholarship/',
+    category: 'Таланты',
     image: assets.scholarshipNews,
   },
 ];

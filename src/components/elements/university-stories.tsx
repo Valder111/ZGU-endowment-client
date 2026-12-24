@@ -40,7 +40,7 @@ export function UniversityStories() {
           <h2>Истории, с&nbsp;которых всё начинается</h2>
         </div>
         <SiteLink className="text-link" href="/news/">
-          Новости и&nbsp;истории ↗
+          Все новости ↗
         </SiteLink>
       </div>
       <p className="section-note">
